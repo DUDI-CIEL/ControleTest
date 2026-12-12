@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Run tests
+        id: tests
+        continue-on-error: true
+        run: |
+          cd build
+          ctest --output-on-failure | tee ../test-results.txt
+
+      - name: Summarize test results
+        if: always()
+        run: |
+          echo "## Résultats des tests" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if grep -q "100% tests passed" test-results.txt; then
+            echo "✅ Tous les tests sont passés." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ Certains tests ont échoué (voir les logs)." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```text' >> $GITHUB_STEP_SUMMARY
+          cat test-results.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
